@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>FC Bayern Escola - Sistema de Gestão</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+<style>
+    body { background: #f5f7fa; font-family: 'Segoe UI', Arial, sans-serif; }
+    .section { display: none; }
+    .section.active { display: block; animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 14px 12px; text-align: left; border-bottom: 1px solid #e5e7eb; }
+    th { color: #dc2626; font-weight: 700; background: #f9fafb; }
+    tr:hover td { background-color: #fef2f2; }
+    .status-badge { display: inline-block; padding: 5px 12px; border-radius: 40px; font-weight: bold; font-size: 0.8rem; }
+    button { cursor: pointer; transition: 0.2s; }
+    button:hover { transform: scale(1.02); }
+    input { background: white; border: 1px solid #d1d5db; padding: 12px; border-radius: 12px; width: 100%; }
+    input:focus { outline: none; border-color: #dc2626; }
+    .status-online { position: fixed; bottom: 20px; right: 20px; background: #22c55e; color: white; padding: 8px 16px; border-radius: 40px; font-size: 12px; z-index: 1000; font-weight: bold; }
+    .status-offline { position: fixed; bottom: 20px; right: 20px; background: #ef4444; color: white; padding: 8px 16px; border-radius: 40px; font-size: 12px; z-index: 1000; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<div class="status-offline" id="statusIndicator">📡 Conectando...</div>
+
+<div class="flex flex-col md:flex-row min-h-screen">
+    <!-- MENU LATERAL -->
+    <div class="w-full md:w-72 bg-white border-b md:border-b-0 md:border-r border-gray-200 p-5 shadow-sm">
+        <div class="flex items-center gap-3 mb-8">
+            <i class="fas fa-futbol text-red-500 text-3xl"></i>
+            <div>
+                <h1 class="text-2xl font-black text-gray-800">FC BAYERN</h1>
+                <p class="text-xs text-red-500 font-semibold">ESCOLINHA PRO</p>
+            </div>
+        </div>
+        <div class="flex flex-col gap-3">
+            <button onclick="abrirSecao('telaDashboard')" class="w-full bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-4 rounded-xl">
+                <i class="fas fa-chart-line mr-2"></i> Dashboard
+            </button>
+            <button onclick="abrirSecao('telaAlunos')" class="w-full bg-gray-100 hover:bg-gray-200 border border-gray-300 text-gray-700 font-bold py-3 px-4 rounded-xl">
+                <i class="fas fa-users mr-2"></i> Alunos
+            </button>
+            <button onclick="abrirSecao('telaMensalidades')" class="w-full bg-gray-100 hover:bg-gray-200 border border-gray-300 text-gray-700 font-bold py-3 px-4 rounded-xl">
+                <i class="fas fa-dollar-sign mr-2"></i> Mensalidades
+            </button>
+            <button onclick="abrirSecao('telaInicio')" class="w-full bg-gray-100 hover:bg-gray-200 border border-gray-300 text-gray-700 font-bold py-3 px-4 rounded-xl">
+                <i class="fas fa-home mr-2"></i> Tela Inicial
+            </button>
+            <button onclick="abrirSecao('telaRelatorios')" class="w-full bg-gray-100 hover:bg-gray-200 border border-gray-300 text-gray-700 font-bold py-3 px-4 rounded-xl">
+                <i class="fas fa-file-alt mr-2"></i> Relatórios
+            </button>
+        </div>
+    </div>
+
+    <!-- CONTEÚDO -->
+    <div class="flex-1 p-4 md:p-7 overflow-y-auto" style="background: #f5f7fa;">
+        
+        <!-- TELA INICIAL -->
+        <div id="telaInicio" class="section active">
+            <div class="rounded-3xl p-6 md:p-10 bg-gradient-to-br from-red-50 via-white to-blue-50 mb-8 border border-gray-200 shadow-sm">
+                <h1 class="text-3xl md:text-5xl font-black mb-4 text-gray-800">⚡ GESTÃO TOTAL<br>ESCOLINHA BAYERN</h1>
+                <p class="text-lg text-gray-600 mb-8">Controle financeiro, matrículas e desempenho em tempo real na nuvem.</p>
+                <div class="flex flex-wrap gap-4">
+                    <button onclick="abrirSecao('telaAlunos')" class="bg-red-500 hover:bg-red-600 text-white px-6 py-3 rounded-xl font-bold shadow-md">
+                        <i class="fas fa-plus-circle mr-2"></i>Cadastrar Aluno
+                    </button>
+                    <button onclick="abrirSecao('telaMensalidades')" class="bg-blue-500 hover:bg-blue-600 text-white px-6 py-3 rounded-xl font-bold shadow-md">
+                        <i class="fas fa-credit-card mr-2"></i>Gerenciar Pagamentos
+                    </button>
+                    <button onclick="abrirSecao('telaRelatorios')" class="bg-gray-700 hover:bg-gray-800 text-white px-6 py-3 rounded-xl font-bold shadow-md">
+                        <i class="fas fa-print mr-2"></i>Relatórios
+                    </button>
+                </div>
+            </div>
+            <div class="grid md:grid-cols-4 gap-5">
+                <div class="bg-white border border-gray-200 p-5 rounded-2xl shadow-sm">
+                    <i class="fas fa-graduation-cap text-blue-500 text-2xl"></i>
+                    <p class="text-gray-500 mt-2">Alunos</p>
+                    <h3 id="homeTotalAlunos" class="text-4xl font-bold text-gray-800">0</h3>
+                </div>
+                <div class="bg-white border border-gray-200 p-5 rounded-2xl shadow-sm">
+                    <i class="fas fa-check-circle text-green-500 text-2xl"></i>
+                    <p class="text-gray-500 mt-2">Pagos</p>
+                    <h3 id="homePagos" class="text-4xl font-bold text-green-600">0</h3>
+                </div>
+                <div class="bg-white border border-gray-200 p-5 rounded-2xl shadow-sm">
+                    <i class="fas fa-hourglass-half text-orange-500 text-2xl"></i>
+                    <p class="text-gray-500 mt-2">Pendentes</p>
+                    <h3 id="homePendentes" class="text-4xl font-bold text-orange-600">0</h3>
+                </div>
+                <div class="bg-white border border-gray-200 p-5 rounded-2xl shadow-sm">
+                    <i class="fas fa-coins text-yellow-600 text-2xl"></i>
+                    <p class="text-gray-500 mt-2">Receita</p>
+                    <h3 id="homeReceita" class="text-4xl font-bold text-green-600">R$ 0</h3>
+                </div>
+            </div>
+        </div>
+
+        <!-- DASHBOARD -->
+        <div id="telaDashboard" class="section">
+            <h2 class="text-4xl font-bold mb-6 text-gray-800"><i class="fas fa-tachometer-alt text-red-500"></i> Dashboard</h2>
+            <div class="grid md:grid-cols-3 gap-6 mb-8">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border-l-4 border-red-500">
+                    <p class="text-gray-500">Total Alunos</p>
+                    <h3 id="dashTotalAlunos" class="text-5xl font-bold text-gray-800">0</h3>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border-l-4 border-green-500">
+                    <p class="text-gray-500">Pagamentos OK</p>
+                    <h3 id="dashTotalPagos" class="text-5xl font-bold text-green-600">0</h3>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border-l-4 border-orange-500">
+                    <p class="text-gray-500">Pendentes</p>
+                    <h3 id="dashTotalPendentes" class="text-5xl font-bold text-orange-600">0</h3>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-sm">
+                <h3 class="text-2xl font-bold text-gray-800 mb-2">Receita do Mês</h3>
+                <p id="dashReceita" class="text-6xl font-extrabold text-green-600">R$ 0</p>
+            </div>
+        </div>
+
+        <!-- ALUNOS -->
+        <div id="telaAlunos" class="section">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-4xl font-bold text-gray-800"><i class="fas fa-address-card text-red-500"></i> Cadastro</h2>
+                <button onclick="abrirSecao('telaInicio')" class="text-gray-500 hover:text-gray-700">← Voltar</button>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-sm mb-8">
+                <div class="grid md:grid-cols-2 gap-5">
+                    <input id="inputNome" type="text" placeholder="Nome do aluno" class="border border-gray-300 p-4 rounded-xl">
+                    <input id="inputCategoria" type="text" placeholder="Categoria (Ex: Sub-13, Iniciante)" class="border border-gray-300 p-4 rounded-xl">
+                </div>
+                <button onclick="adicionarAluno()" class="mt-5 bg-red-500 hover:bg-red-600 text-white px-8 py-4 rounded-xl font-bold">
+                    <i class="fas fa-save mr-2"></i> Matricular
+                </button>
+            </div>
+            <div class="bg-white rounded-2xl shadow-sm overflow-hidden border border-gray-200">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full">
+                        <thead><tr><th>Nome</th><th>Categoria</th><th>Mensalidade</th><th>Status</th><th>Ação</th></tr></thead>
+                        <tbody id="tabelaAlunos"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- MENSALIDADES -->
+        <div id="telaMensalidades" class="section">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-4xl font-bold text-gray-800"><i class="fas fa-hand-holding-usd text-blue-500"></i> Mensalidades</h2>
+                <button onclick="abrirSecao('telaInicio')" class="text-gray-500 hover:text-gray-700">← Voltar</button>
+            </div>
+            <div class="bg-white rounded-2xl shadow-sm overflow-hidden border border-gray-200">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full">
+                        <thead><tr><th>Atleta</th><th>Valor (R$)</th><th>Situação</th><th>Alterar</th></tr></thead>
+                        <tbody id="tabelaMensalidades"></tbody>
+                    </tr>
+                </div>
+            </div>
+        </div>
+
+        <!-- RELATÓRIOS -->
+        <div id="telaRelatorios" class="section">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-4xl font-bold text-gray-800"><i class="fas fa-chart-pie text-green-500"></i> Relatórios</h2>
+                <div class="flex gap-3">
+                    <button onclick="abrirSecao('telaInicio')" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-5 py-2 rounded-xl font-semibold">← Voltar</button>
+                    <button onclick="imprimirRelatorio()" class="bg-red-500 hover:bg-red-600 text-white px-6 py-2 rounded-xl font-bold">
+                        <i class="fas fa-print mr-2"></i> Imprimir
+                    </button>
+                </div>
+            </div>
+            <div class="grid md:grid-cols-2 gap-5">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border-l-8 border-green-500">
+                    <h3 class="text-2xl font-bold text-green-600 mb-4">✅ Pagaram</h3>
+                    <div id="listaPagos"></div>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border-l-8 border-orange-500">
+                    <h3 class="text-2xl font-bold text-orange-600 mb-4">❌ Pendentes</h3>
+                    <div id="listaPendentes"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Configuração do Firebase
+    const firebaseConfig = {
+        apiKey: "AIzaSyAc5W0IO3ejZpTXVvBmEIvSQnAxAijh5gE",
+        authDomain: "bayernsistema.firebaseapp.com",
+        projectId: "bayernsistema",
+        storageBucket: "bayernsistema.firebasestorage.app",
+        messagingSenderId: "460524009266",
+        appId: "1:460524009266:web:a32b83fb9af4ed1e1a492b"
+    };
+    
+    // Inicializar Firebase
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    
+    let alunos = [];
+    
+    // Atualizar status de conexão
+    function atualizarStatus(conectado) {
+        const statusDiv = document.getElementById('statusIndicator');
+        if (conectado) {
+            statusDiv.className = 'status-online';
+            statusDiv.innerHTML = '✅ Cloud sincronizado';
+        } else {
+            statusDiv.className = 'status-offline';
+            statusDiv.innerHTML = '📡 Modo offline';
+        }
+    }
+    
+    // Carregar alunos do Firebase
+    async function carregarAlunos() {
+        try {
+            const snapshot = await db.collection("alunos").get();
+            alunos = [];
+            snapshot.forEach(doc => {
+                alunos.push({ id: doc.id, ...doc.data() });
+            });
+            atualizarTodasTelas();
+            atualizarStatus(true);
+            console.log("✅ Conectado:", alunos.length, "alunos");
+        } catch (error) {
+            console.error("Erro:", error);
+            atualizarStatus(false);
+            // Tenta carregar do localStorage se offline
+            const saved = localStorage.getItem('bayernAlunosOffline');
+            if (saved) {
+                alunos = JSON.parse(saved);
+                atualizarTodasTelas();
+                Swal.fire({ icon: 'warning', title: 'Modo Offline', text: 'Usando dados salvos localmente. Conecte à internet para sincronizar.', timer: 2000 });
+            }
+        }
+    }
+    
+    // Salvar backup local
+    function salvarBackupLocal() {
+        localStorage.setItem('bayernAlunosOffline', JSON.stringify(alunos));
+    }
+    
+    // Adicionar aluno
+    window.adicionarAluno = async function() {
+        const nome = document.getElementById('inputNome').value.trim();
+        const categoria = document.getElementById('inputCategoria').value.trim();
+        
+        if (!nome || !categoria) {
+            Swal.fire({ icon: 'error', title: 'Erro', text: 'Preencha todos os campos!' });
+            return;
+        }
+        
+        try {
+            const docRef = await db.collection("alunos").add({
+                nome: nome,
+                categoria: categoria,
+                pago: false,
+                createdAt: new Date()
+            });
+            
+            alunos.push({ id: docRef.id, nome, categoria, pago: false });
+            salvarBackupLocal();
+            atualizarTodasTelas();
+            
+            document.getElementById('inputNome').value = '';
+            document.getElementById('inputCategoria').value = '';
+            
+            Swal.fire({ icon: 'success', title: 'Matriculado!', text: `${nome} foi adicionado à nuvem.`, timer: 1500, showConfirmButton: false });
+            atualizarStatus(true);
+        } catch (error) {
+            Swal.fire({ icon: 'error', title: 'Erro', text: 'Falha ao salvar! Verifique sua internet.' });
+            atualizarStatus(false);
+        }
+    };
+    
+    // Alternar pagamento
+    window.alternarPagamento = async function(id) {
+        const aluno = alunos.find(a => a.id === id);
+        if (!aluno) return;
+        
+        const novoStatus = !aluno.pago;
+        
+        try {
+            await db.collection("alunos").doc(id).update({ pago: novoStatus });
+            aluno.pago = novoStatus;
+            salvarBackupLocal();
+            atualizarTodasTelas();
+            Swal.fire({ icon: 'success', title: 'Atualizado!', text: `${aluno.nome}: ${novoStatus ? 'Pago ✅' : 'Pendente ❌'}`, timer: 1200, showConfirmButton: false });
+            atualizarStatus(true);
+        } catch (error) {
+            Swal.fire({ icon: 'error', title: 'Erro', text: 'Falha ao atualizar!' });
+            atualizarStatus(false);
+        }
+    };
+    
+    // Excluir aluno
+    window.excluirAluno = function(id) {
+        const aluno = alunos.find(a => a.id === id);
+        Swal.fire({
+            title: 'Excluir aluno?',
+            text: `Remover ${aluno.nome} permanentemente?`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#dc2626',
+            confirmButtonText: 'Sim, excluir!'
+        }).then(async (result) => {
+            if (result.isConfirmed) {
+                try {
+                    await db.collection("alunos").doc(id).delete();
+                    alunos = alunos.filter(a => a.id !== id);
+                    salvarBackupLocal();
+                    atualizarTodasTelas();
+                    Swal.fire('Removido!', 'Aluno excluído da nuvem.', 'success');
+                    atualizarStatus(true);
+                } catch (error) {
+                    Swal.fire({ icon: 'error', title: 'Erro', text: 'Falha ao excluir!' });
+                    atualizarStatus(false);
+                }
+            }
+        });
+    };
+    
+    // Navegação
+    window.abrirSecao = function(id) {
+        document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        carregarAlunos();
+    };
+    
+    // Relatório
+    window.imprimirRelatorio = function() {
+        const pagos = alunos.filter(a => a.pago);
+        const pendentes = alunos.filter(a => !a.pago);
+        const receita = pagos.length * 30;
+        
+        let tabela = '';
+        alunos.forEach(a => {
+            tabela += `<tr><td style="padding:8px">${a.nome}</td><td style="padding:8px">${a.categoria}</td><td style="padding:8px;color:${a.pago ? 'green' : 'red'}">${a.pago ? 'PAGO' : 'PENDENTE'}</td></tr>`;
+        });
+        
+        const win = window.open('', '_blank');
+        win.document.write(`
+            <html>
+            <head><title>Relatório FC Bayern</title>
+            <style>
+                body { font-family: Arial; padding: 20px; }
+                h1 { color: #dc2626; }
+                table { width: 100%; border-collapse: collapse; }
+                th { background: #dc2626; color: white; padding: 10px; }
+                td { padding: 8px; border-bottom: 1px solid #ddd; }
+            </style>
+            </head>
+            <body>
+                <h1>⚽ FC BAYERN ESCOLINHA</h1>
+                <p>Relatório: ${new Date().toLocaleString('pt-BR')}</p>
+                <p><strong>Total Alunos:</strong> ${alunos.length}</p>
+                <p><strong>Pagos:</strong> ${pagos.length}</p>
+                <p><strong>Pendentes:</strong> ${pendentes.length}</p>
+                <p><strong>Receita:</strong> R$ ${receita}</p>
+                <table border="1">
+                    <tr><th>Aluno</th><th>Categoria</th><th>Status</th></tr>
+                    ${tabela}
+                </table>
+                <button onclick="window.print()">🖨️ Imprimir</button>
+            </body>
+            </html>
+        `);
+        win.document.close();
+    };
+    
+    function atualizarTodasTelas() {
+        const pagos = alunos.filter(a => a.pago).length;
+        const pendentes = alunos.filter(a => !a.pago).length;
+        const receita = pagos * 30;
+        
+        document.getElementById('homeTotalAlunos').innerText = alunos.length;
+        document.getElementById('homePagos').innerText = pagos;
+        document.getElementById('homePendentes').innerText = pendentes;
+        document.getElementById('homeReceita').innerText = `R$ ${receita}`;
+        
+        document.getElementById('dashTotalAlunos').innerText = alunos.length;
+        document.getElementById('dashTotalPagos').innerText = pagos;
+        document.getElementById('dashTotalPendentes').innerText = pendentes;
+        document.getElementById('dashReceita').innerText = `R$ ${receita}`;
+        
+        const tabelaAlunos = document.getEleme
